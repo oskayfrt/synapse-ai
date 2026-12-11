@@ -4,7 +4,9 @@ Türkçe React/TypeScript arayüzü, FastAPI servisi ve PyTorch deney altyapıs�
 
 ## Özellikler
 
-- Türkçe, açık/koyu temalı ve mobil uyumlu analiz arayüzü
+- Figma tasarımına dayalı, Türkçe ve mobil uyumlu analiz arayüzü
+- Orijinal / Grad-CAM sekmeleri, model seçimi ve saydamlık kontrolü
+- Rapor önizlemesi, isteğe bağlı tarayıcı geçmişi, dosya adı ve tarih filtresi
 - FastAPI ile görüntü doğrulama, model çıkarımı ve PDF raporu
 - ResNet18 / DenseNet121, Grad-CAM ve olasılık kalibrasyonu
 - Tekrar görüntü denetimi, sabit grup bölmeleri ve karşılaştırmalı deneyler
@@ -90,7 +92,7 @@ Checkpoint state_dict ve yapılandırma içerir; API `weights_only=True` ile oku
 
 ## MR analizi ve güvenlik
 
-JPG/JPEG/PNG, 10 MB ve 16 milyon piksel üst sınırı; gerçek dosya formatı ve çözme doğrulaması vardır. Dosya adı kalıcı kayda yazılmaz; görüntü/EXIF arşivlenmez. Multipart ayrıştırıcısı büyük yüklemelerde geçici dosya kullanabilir; yükleme okunduktan sonra kapatılır. İstekler yerel bilgisayarda bellekte işlenir. Görüntünün gerçekten beyin MR olup olmadığı otomatik doğrulanmaz. DICOM/NIfTI veya PDF girişi yoktur. PDF **çıktısı** analiz ekranından indirilebilir; modeller yoksa rapor bunu belirtir.
+JPG/JPEG/PNG, 10 MB ve 16 milyon piksel üst sınırı; gerçek dosya formatı ve çözme doğrulaması vardır. Sunucu dosya adını kalıcı kayda yazmaz; görüntü/EXIF arşivlemez. Multipart ayrıştırıcısı büyük yüklemelerde geçici dosya kullanabilir; yükleme okunduktan sonra kapatılır. İstekler yerel bilgisayarda bellekte işlenir. **Analizi kaydet** seçilirse görüntü, dosya adı ve model sonuçları yalnızca kullanılan tarayıcının IndexedDB alanında tutulur; sunucuya arşivlenmez. Geçmişteki çöp kutusu düğmesi bu kaydı siler. Geçmiş cihazlar, tarayıcılar ve farklı localhost portları arasında paylaşılmaz. Görüntünün gerçekten beyin MR olup olmadığı otomatik doğrulanmaz. DICOM/NIfTI veya PDF girişi yoktur. PDF **çıktısı** analiz ekranından indirilebilir; modeller yoksa rapor bunu belirtir.
 
 Model olasılıkları tıbbi kesinlik değildir. Grad-CAM ön işlenmiş görüntüyle hizalanmış atıf görselidir; doğrulanmış tümör segmentasyonu değildir. Dağılım dışı performans bilinmez. `.env.example` değişkenleri PowerShell ortamında ayarlanabilir; otomatik `.env` yüklemesi yoktur. `SYNAPSE_DEVICE`, `SYNAPSE_MAX_UPLOAD_MB` desteklenir.
 
@@ -121,7 +123,7 @@ Orijinal Flask uygulaması, CNN ağırlıkları, notebook ve README **içteki `M
 - `synapse/train.py`, `evaluation.py`, `compare.py`: eğitim ve istatistik
 - `synapse/models.py`: mimariler, dönüşümler, Grad-CAM
 - `synapse/api.py`: API ve PDF raporu
-- `frontend/`: React + TypeScript + Vite + Recharts; responsive CSS, açık/koyu tema
+- `frontend/`: React + TypeScript + Vite + Recharts; responsive CSS, Figma tasarımı
 - `scripts/`: Windows kurulum, başlatma ve deney komutları
 - `docs/`: plan, bilimsel protokol, doğrulama
 
@@ -133,3 +135,7 @@ Mimari API referansları: [ResNet18](https://docs.pytorch.org/vision/stable/mode
 ## Colab GPU eğitimi
 
 Hazır Türkçe notebook ve veri paketi `output/colab` klasöründedir. Adım adım yol: [Colab rehberi](docs/COLAB.md). Yerel koddan paket üretmek için `python -m synapse.colab prepare`; eğitim çıktısını almak için `scripts/import-colab.ps1` kullanın. Analiz artık önce tümör var/yok model kararını, pozitifse üç tümör kategorisinden tahmini gösterir. Drive üzerinde epoch sonu kayıtlarıyla eğitim sürdürülebilir.
+
+## Arayüz tasarımı
+
+Yeni arayüz [Figma tasarımından](https://www.figma.com/design/mvhIrhzMr6VvcQrtH2QEjL/Untitled?node-id=2-2) React ve yerel CSS ile uygulanmıştır. Masaüstünde lacivert sol menü ve iki sütunlu analiz alanı; mobilde açılır menü ve alt alta sonuç panelleri kullanılır. Tasarımın temsili MR görselleri `frontend/public/design` içinde bulunur. Bunlar veri seti örnek kartları ve isteğe bağlı örnek dosya seçimi içindir; analiz sonuçları gerçek API çıktılarından hesaplanır. Karşılaştırmadaki eksik deney ölçümleri boş gösterilir. Eğitim grafikleri ve ayrıntılı deney kayıtları karşılaştırma ekranındaki açılır bölümde korunur.

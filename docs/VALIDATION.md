@@ -40,3 +40,14 @@
 API sağlık kontrolü iki modeli available=true bildirdi. Eğitim bölmesinden bir görüntüyle uçtan uca kontrol HTTP 200 döndü; iki modelde de var/yok kararı, kategori, dört olasılık ve Grad-CAM çıktı. Bu tek görüntü testi bir performans ölçümü değildir.
 
 İçe aktarılan 1.146 görüntülük özel test sonuçları (tek seed): ResNet18 dört sınıf accuracy 0.965095986, macro-F1 0.965883037; DenseNet121 accuracy 0.978184991, macro-F1 0.978291521. %95 doğrulama duyarlılığıyla seçilen eşikte test duyarlılığı sırasıyla 0.961154273 ve 0.960044395; iki modelde gözlenen test FPR 0.0. Bu bulgu genel popülasyonda sıfır yanlış pozitif garantisi değildir. Üç seed ve ablation sonuçları tamamlanmadı; klinik doğrulama yapılmadı.
+
+
+## Figma arayüz güncellemesi — 11 Aralık 2026
+
+- `npm run build --prefix frontend`: TypeScript kontrolü ve Vite üretim derlemesi geçti.
+- Masaüstü (1440 px) ve mobil (390 px) yerleşimleri tarayıcıda incelendi; yatay taşma görülmedi. Figma simgeleri yerel dosyalardan, özgün boyutlarıyla yükleniyor. Temsili sınıf görüntüleri doğru kartlarda ve `object-fit: contain` ile gösteriliyor.
+- Yerel API ile temsili görüntü seçimi, dosya boyutları, analiz bekleme durumu, iki modelin gerçek sonuçları, Grad-CAM sekmesi, model seçimi ve saydamlık kontrolü doğrulandı.
+- Rapor önizlemesi, açık kullanıcı eylemiyle IndexedDB kaydı, sayfa yenilenince kaydın korunması, dosya/tarih filtresi ve kaydı yeniden açma doğrulandı. Silme düğmesi uygulandı; bu turda tarayıcıdan silme testi yapılmadı.
+- PDF endpointi aynı örnek görüntü için HTTP 200 ve 93.741 bayt yanıt verdi. PDF şablonu bu güncellemede değiştirilmedi.
+- Karşılaştırmadaki test/doğrulama sekmeleri ve eksik ölçümlerin boş gösterilmesi doğrulandı. Eğitim arşivi ve grafikler korundu; kapalı bölümde grafiklerin oluşturulması engellendi. Son tarayıcı kontrolünde konsol hata/uyarı kaydı yok.
+- Yerel dosya seçicisi otomasyon testi tamamlanamadı; örnek dosya akışı uçtan uca doğrulandı. Tam Python test paketi bu turda tamamlanmadı; önceki doğrulama kayıtları güncel test sonucu olarak sunulmaz.
