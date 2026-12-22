@@ -8,6 +8,9 @@ def build(name,pretrained=True):
         m=models.resnet18(weights=models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None); m.fc=nn.Linear(m.fc.in_features,4)
     elif name=='densenet121':
         m=models.densenet121(weights=models.DenseNet121_Weights.IMAGENET1K_V1 if pretrained else None); m.classifier=nn.Linear(m.classifier.in_features,4)
+    elif name=='efficientnet_b3':
+        m=models.efficientnet_b3(weights=models.EfficientNet_B3_Weights.IMAGENET1K_V1 if pretrained else None)
+        m.classifier[-1]=nn.Linear(m.classifier[-1].in_features,4)
     else: raise ValueError('Unsupported architecture')
     return m
 
@@ -15,9 +18,13 @@ def crop(im):
     im=ImageOps.exif_transpose(im).convert('RGB'); box=im.convert('L').point(lambda x:255 if x>10 else 0).getbbox()
     return im.crop(box) if box else im
 
-def transform(augment=False):
-    ops=[transforms.Lambda(crop),transforms.Resize((224,224))]
-    if augment: ops += [transforms.RandomRotation(10),transforms.ColorJitter(brightness=.1,contrast=.1)]
+def transform(augment=False, prepared=False):
+    ops=[] if prepared else [transforms.Lambda(crop),transforms.Resize((224,224))]
+    if augment=='robust':
+        ops += [transforms.RandomAffine(8,translate=(.035,.035),scale=(.94,1.06),
+                                        interpolation=transforms.InterpolationMode.BILINEAR),
+                transforms.ColorJitter(brightness=.12,contrast=.15)]
+    elif augment: ops += [transforms.RandomRotation(10),transforms.ColorJitter(brightness=.1,contrast=.1)]
     return transforms.Compose(ops+[transforms.ToTensor(),transforms.Normalize(MEAN,STD)])
 
 def gradcam(model,x,name,index):

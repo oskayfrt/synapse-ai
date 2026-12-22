@@ -2,13 +2,13 @@ import React,{useState} from 'react';
 import {FlaskConical} from 'lucide-react';
 import {ResponsiveContainer,CartesianGrid,XAxis,YAxis,Tooltip,LineChart,Line,Legend} from 'recharts';
 
-export type Model={name:string;available:boolean;message?:string;version?:string;predicted_class?:string;tumor_positive?:boolean;tumor_subtype?:string|null;probabilities?:Record<string,number>;milliseconds?:number;heatmap?:string;aligned_original?:string;tumor_probability?:number;threshold?:number};
+export type Model={name:string;available:boolean;message?:string;version?:string;predicted_class?:string;tumor_positive?:boolean;tumor_subtype?:string|null;probabilities?:Record<string,number>;milliseconds?:number;uncertain?:boolean;heatmap_class?:string;heatmap?:string;aligned_original?:string;tumor_probability?:number;threshold?:number};
 type Point={epoch:number;train_loss:number;val_loss:number;train_accuracy:number;val_accuracy:number};
 type Metrics={fpr:number;sensitivity:number;accuracy:number;macro_f1:number;ece:number;brier:number;confusion_matrix:number[][];roc:{x:number;y:number}[];pr:{x:number;y:number}[];calibration:{confidence:number;accuracy:number}[]};
 type Run={config:{name:string;seed:number;variant:string;[key:string]:unknown};history:Point[];evaluations?:{target:number;metrics:Metrics;ci:unknown}[];evaluation_scope?:string;training_seconds?:number;inference_ms_per_image?:number};
 type Audit={total:number;valid:number;class_counts:Record<string,number>;broken:unknown[];byte_duplicate_excess:number;pixel_duplicate_excess:number;near_pairs:number;duplicate_groups:number;largest_group:number};
 export type Dashboard={audit:Audit|null;runs:Run[];models:Model[];split:Record<string,number>|null;comparison:unknown};
-export type Result={models:Model[];seconds:number;notice:string};
+export type Result={compared?:boolean;models:Model[];seconds:number;notice:string};
 const classes=['glioma','meningioma','notumor','pituitary'];
 const labels:Record<string,string>={glioma:'Glioma',meningioma:'Meningioma',notumor:'Tümör yok',pituitary:'Hipofiz tümörü'};
 const modelName=(s:string)=>s==='resnet18'?'ResNet18':s==='densenet121'?'DenseNet121':s;

@@ -34,12 +34,13 @@ def test_audit_detects_duplicates_and_conflicts(tmp_path):
         for b in sets[i+1:]: assert not a&b
     assert not any(r['excluded'] for rows in m['parts'].values() for r in rows)
 
-def test_api_upload_validation_and_absent_models():
+def test_api_upload_validation_and_absent_models(tmp_path,monkeypatch):
+    monkeypatch.setattr('synapse.api.ART',tmp_path)
     client=TestClient(app); assert client.get('/api/health').status_code==200
     assert client.get('/api/dashboard').status_code==200
     assert client.post('/api/analyze',files={'file':('a.jpg',b'broken','image/jpeg')}).status_code==422
     assert client.post('/api/analyze',files={'file':('a.pdf',b'%PDF','application/pdf')}).status_code==415
-    b=io.BytesIO();Image.new('RGB',(64,64),'gray').save(b,'PNG')
+    b=io.BytesIO();Image.linear_gradient('L').resize((64,64)).convert('RGB').save(b,'PNG')
     response=client.post('/api/analyze',files={'file':('a.png',b.getvalue(),'image/png')});assert response.status_code==200
     assert all(not m['available'] for m in response.json()['models'])
     assert all('probabilities' not in m for m in response.json()['models'])
@@ -67,7 +68,7 @@ def test_real_manifest_has_no_overlap():
 
 def test_pdf_and_static_frontend():
     client=TestClient(app)
-    b=io.BytesIO();Image.new('RGB',(224,224),'gray').save(b,'PNG')
+    b=io.BytesIO();Image.linear_gradient('L').resize((224,224)).convert('RGB').save(b,'PNG')
     response=client.post('/api/report',files={'file':('scan.png',b.getvalue(),'image/png')})
     assert response.status_code==200; assert response.headers['content-type']=='application/pdf';assert response.content.startswith(b'%PDF')
     from synapse.common import ART
@@ -88,7 +89,7 @@ def test_checkpoint_inference_and_smoke_rejection(tmp_path,monkeypatch):
     checkpoint=dict(state_dict=model.state_dict(),config=config,trained=True,smoke=False)
     torch.save(checkpoint,folder/'model.pt')
     save(tmp_path/'resnet18.json',dict(checkpoint='runs/synthetic-test-fixture/model.pt',version='SYNTHETIC-TEST-ONLY'))
-    client=TestClient(api.app);b=io.BytesIO();Image.new('RGB',(224,224),'gray').save(b,'PNG')
+    client=TestClient(api.app);b=io.BytesIO();Image.linear_gradient('L').resize((224,224)).convert('RGB').save(b,'PNG')
     r=client.post('/api/analyze',files={'file':('scan.png',b.getvalue(),'image/png')})
     assert r.status_code==200
     m=r.json()['models'][0];assert m['available'];assert abs(sum(m['probabilities'].values())-1)<1e-5;assert m['heatmap'].startswith('data:image/png;base64,')

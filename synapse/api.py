@@ -1,5 +1,5 @@
 """Local API. Uploads are processed in memory; no image archive."""
-import base64,io,os,threading,time,warnings
+import hashlib,base64,io,os,threading,time,warnings
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageOps,UnidentifiedImageError
@@ -12,6 +12,18 @@ app=FastAPI(title='Synapse AI',version='1.0.0')
 app.add_middleware(CORSMiddleware,allow_origins=['http://localhost:5173','http://127.0.0.1:5173'],allow_methods=['GET','POST'],allow_headers=['*'])
 Image.MAX_IMAGE_PIXELS=16_000_000
 LOCK=threading.Lock(); CACHE={}
+# Fifth percentile of the top-two gap on 345 threshold images, keyed by weights.
+MARGIN_LIMITS = {
+    "f48a000cc61766ce6714462091cc9eae98e98f58e9804e4c02010a00a5164fbe": 0.9076756238937378,
+    "be862bb98b399453a5222a51ee455ff3075ea5e37429e20f05231ec9b112b62c": 0.8779454231262207
+}
+
+def low_margin(scores, cutoff):
+    if cutoff is None:
+        return None
+    ranked=sorted(scores,reverse=True)
+    return bool(ranked[0]-ranked[1] <= cutoff)
+
 def available():
     result=[]
     for name in ['resnet18','densenet121']:
@@ -59,9 +71,16 @@ async def image(file):
         return im
     except (OSError,ValueError,UnidentifiedImageError,Image.DecompressionBombError,Image.DecompressionBombWarning): raise HTTPException(422,'Görüntü bozuk, çok küçük veya güvenli piksel sınırını aşıyor.')
 
+def standard_input(im):
+    from .models import crop
+    return crop(im).resize((224,224), Image.Resampling.BILINEAR)
+
 def analyze(im):
     import torch
-    from .models import build,transform,gradcam,crop
+    from .models import build,transform,gradcam
+    original=standard_input(im)
+    if np.ptp(np.asarray(original.convert('L'))) == 0:
+        raise HTTPException(422,'Görüntü tek tonda. Farklı bir MR kesiti seçin.')
     device=torch.device(os.getenv('SYNAPSE_DEVICE','cpu')); outputs=[]; started=time.perf_counter()
     with LOCK:
         for info in available():
@@ -71,15 +90,21 @@ def analyze(im):
                 if key not in CACHE:
                     ck=torch.load(path,map_location='cpu',weights_only=True)
                     if not ck.get('trained') or ck.get('smoke') or ck['config']['classes']!=CLASSES: raise ValueError('Checkpoint is not a validated training artifact')
-                    model=build(info['name'],False).to(device); model.load_state_dict(ck['state_dict']); model.eval(); CACHE.clear(); CACHE[key]=(model,ck['config'])
-                model,config=CACHE[key]; x=transform()(im).unsqueeze(0).to(device); t=time.perf_counter()
+                    model=build(info['name'],False).to(device); model.load_state_dict(ck['state_dict']); model.eval()
+                    for stale in list(CACHE):
+                        if stale[0]==key[0] or len(CACHE)>=2: CACHE.pop(stale)
+                    cutoff=ck['config'].get('margin_cutoff')
+                    if cutoff is None:
+                        cutoff=MARGIN_LIMITS.get(hashlib.sha256(path.read_bytes()).hexdigest())
+                    CACHE[key]=(model,ck['config'],cutoff)
+                model,config,cutoff=CACHE[key]; x=transform(prepared=True)(original).unsqueeze(0).to(device); t=time.perf_counter()
                 with torch.no_grad(): p=(model(x)/config['temperature']).softmax(1)[0].cpu().numpy()
                 target=next(t for t in config['thresholds'] if t['target']==.95)
-                verdict=decision(p,target['threshold']); ix=CLASSES.index(verdict['predicted_class'])
+                verdict=decision(p,target['threshold']); ix=CLASSES.index(verdict['raw_predicted_class'])
                 cam=gradcam(model,x,info['name'],ix)
-                original=crop(im).resize((224,224)); heat=np.stack([cam,np.maximum(0,1-abs(cam-.5)*2),1-cam],axis=2)
+                heat=np.stack([cam,np.maximum(0,1-abs(cam-.5)*2),1-cam],axis=2)
                 overlay=Image.fromarray(np.uint8(.55*np.asarray(original)+.45*heat*255))
-                outputs.append(info|verdict|dict(probabilities={c:float(v) for c,v in zip(CLASSES,p)},temperature=config['temperature'],
+                outputs.append(info|verdict|dict(uncertain=low_margin(p,cutoff),heatmap_class=CLASSES[ix],probabilities={c:float(v) for c,v in zip(CLASSES,p)},temperature=config['temperature'],
                     tumor_probability=float(1-p[2]),threshold=target['threshold'],
                     milliseconds=(time.perf_counter()-t)*1000,heatmap=encode(overlay),aligned_original=encode(original)))
             except Exception as e:
@@ -127,8 +152,15 @@ def pdf(result,im):
         c.setFont(bold,13); c.drawString(44,y,model['name']); y-=22; c.setFont(font,10)
         lines=['Model kullanılamıyor. Tahmin üretilmedi.']
         if model['available']:
-            lines=[f"Version: {model['version']} | Class: {model['predicted_class']}",f"Time: {model['milliseconds']:.1f} ms | Temperature: {model['temperature']:.3f}"]+[f'{k}: {v:.4f}' for k,v in model['probabilities'].items()]
+            top=model['raw_predicted_class']
+            names=dict(glioma='Glioma',meningioma='Meningioma',pituitary='Hipofiz tümörü',notumor='Tümör yok')
+            scores={k:f"%{v*100:.1f}".replace('.',',') for k,v in model['probabilities'].items()}
+            lines=[f"En yüksek model skoru: {names[top]} {scores[top]}",
+                   f"Version: {model['version']} | Time: {model['milliseconds']:.1f} ms | Temperature: {model['temperature']:.3f}"]
+            if model.get('uncertain'):
+                lines.insert(0,'Belirsiz sınıflandırma. İlk iki skor arasındaki fark referans grubuna göre düşük.')
+            lines.extend(f'{names[k]}: {v}' for k,v in scores.items())
         for line in lines: c.drawString(44,y,line); y-=16
         y-=18
-    c.drawString(44,82,'Olasılıklar tıbbi kesinlik değildir. Dağılım dışı performans bilinmiyor.'); c.drawString(44,66,'Grad-CAM bir atıf haritasıdır; doğrulanmış tümör segmentasyonu değildir.'); c.save(); return b.getvalue()
+    c.drawString(44,82,'Skorlar kişisel hastalık olasılığını göstermez. Dağılım dışı performans bilinmiyor.'); c.drawString(44,66,'Grad-CAM bir atıf haritasıdır; doğrulanmış tümör segmentasyonu değildir.'); c.save(); return b.getvalue()
 if (ROOT/'frontend/dist').exists(): app.mount('/',StaticFiles(directory=ROOT/'frontend/dist',html=True),name='web')

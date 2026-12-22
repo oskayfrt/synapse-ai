@@ -139,3 +139,7 @@ Hazır Türkçe notebook ve veri paketi `output/colab` klasöründedir. Adım ad
 ## Arayüz tasarımı
 
 Yeni arayüz [Figma tasarımından](https://www.figma.com/design/mvhIrhzMr6VvcQrtH2QEjL/Untitled?node-id=2-2) React ve yerel CSS ile uygulanmıştır. Masaüstünde lacivert sol menü ve iki sütunlu analiz alanı; mobilde açılır menü ve alt alta sonuç panelleri kullanılır. Tasarımın temsili MR görselleri `frontend/public/design` içinde bulunur. Bunlar veri seti örnek kartları ve isteğe bağlı örnek dosya seçimi içindir; analiz sonuçları gerçek API çıktılarından hesaplanır. Karşılaştırmadaki eksik deney ölçümleri boş gösterilir. Eğitim grafikleri ve ayrıntılı deney kayıtları karşılaştırma ekranındaki açılır bölümde korunur.
+
+## Yeni 7.200 görüntülük veriyle ayrı deney
+
+Yeni Training/Testing arşivi için [adım adım Colab rehberi](docs/COLAB_7200.md) ve [denetim bulguları](docs/DATASET_7200_AUDIT.md) hazırlanmıştır. Ham veri dengeli olsa da eğitim–test piksel ve yakın tekrarları bulunmuştur; temiz manifestte 6.191 görüntü kullanılır. İki baseline/seed42 modeli Colab üzerinde eğitilmiş, son test tamamlanmış ve 14 Aralık 2026 tarihinde yerel uygulamaya ayrı veri bağlamıyla alınmıştır. [Sonuçlar ve başlatma komutu](docs/RESULTS_7200.md). Yeni notebook `output/colab/Synapse_AI_7200.ipynb`, yükleme paketi `output/colab/synapse-7200-data.zip` dosyasıdır.
