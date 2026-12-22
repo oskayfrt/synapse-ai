@@ -91,7 +91,7 @@ ImageNet ön eğitimli ResNet18 ve DenseNet121 kullanılır. İlk eğitimde resm
 ```powershell
 .venv\Scripts\python -m synapse.train --device cpu --epochs 15
 .venv\Scripts\python -m synapse.train --models densenet121 --variants class_weights augmentation temperature --epochs 15
-.venv\Scripts\python -m synapse.compare artifacts/runs/resnet18-baseline-42 artifacts/runs/densenet121-baseline-42
+.venv\Scripts\python -m synapse.compare datasets/balanced7200/artifacts/runs/resnet18-baseline-42 datasets/balanced7200/artifacts/runs/densenet121-baseline-42
 ```
 
 Tüm seed ve ablation koşuları: `.\scripts\experiments.ps1 -Device cpu -Epochs 15`.
@@ -101,7 +101,7 @@ GPU: `.\scripts\setup.ps1 -Device cuda`, sonra `.\scripts\experiments.ps1 -Devic
 .venv\Scripts\python -m synapse.train --smoke --no-pretrained --epochs 1 --seeds 42 --batch-size 4 --freeze
 ```
 
-Smoke, her sınıftan yalnız iki gerçek görüntüyle akışı doğrular; final test kullanılmaz. `artifacts/smoke` altına çıkar; API ve araştırma paneli bunları gerçek deney saymaz. ImageNet yüklemesini de doğrulamak için `--no-pretrained` seçeneğini kaldırın. Seed 42 için iki mimarinin 15 epoch Colab koşusu tamamlandı; üç seed karşılaştırması ve ablation koşuları henüz tamamlanmadı.
+Smoke, her sınıftan yalnız iki gerçek görüntüyle akışı doğrular; final test kullanılmaz. `datasets/balanced7200/artifacts/smoke` altına çıkar; API ve araştırma paneli bunları gerçek deney saymaz. ImageNet yüklemesini de doğrulamak için `--no-pretrained` seçeneğini kaldırın. Seed 42 için iki mimarinin 15 epoch Colab koşusu tamamlandı; üç seed karşılaştırması ve ablation koşuları henüz tamamlanmadı.
 
 Selection loss yalnız epoch seçer. Ayrı calibration alt kümesi sıcaklık öğrenir; ayrı threshold kümesi %90/%95/%99 duyarlılık eşiklerini seçer. Test bunların hiçbirinde kullanılmaz. Ana soru testte %95 doğrulama duyarlılığına göre FPR'dir; test duyarlılığı ayrıca raporlanır. `fixed_threshold` aynı modelin 0.5 eşik kontrolüdür. Ağırlıklandırma, artırma ve sıcaklık ayrı müdahalelerdir. Hiçbir mimarinin üstünlüğü varsayılmaz.
 
@@ -156,14 +156,12 @@ Veri seti, eski/yeni büyük ağırlıklar, sanal ortam ve bağımlılık klasö
 Mimari API referansları: [ResNet18](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html), [DenseNet121](https://docs.pytorch.org/vision/main/models/generated/torchvision.models.densenet121.html).
 
 
-## Önceki deneyin Colab kurulumu
+## Colab ve yerel eğitim
 
-Notebook dosyaları `output/colab` klasöründedir. Veri paketleri yerel olarak oluşturulur. Adım adım yol: [Colab rehberi](docs/COLAB.md). Yerel koddan paket üretmek için `python -m synapse.colab prepare`; eğitim çıktısını almak için `scripts/import-colab.ps1` kullanın. Analiz ekranı her model için dört sınıfın skorlarını gösterir. Drive üzerinde epoch sonu kayıtlarıyla eğitim sürdürülebilir.
+Tüm eğitimler aynı 7.200 görüntülük arşivi ve denetlenmiş sabit bölmeleri kullanır. İlk kurulumda aşağıdaki komutu proje kökünde çalıştırın.
 
-## Arayüz tasarımı
+```powershell
+python -m synapse.balanced prepare "$env:USERPROFILE\Downloads\archive.zip"
+```
 
-Yeni arayüz [Figma tasarımından](https://www.figma.com/design/mvhIrhzMr6VvcQrtH2QEjL/Untitled?node-id=2-2) React ve yerel CSS ile uygulanmıştır. Masaüstünde lacivert sol menü ve iki sütunlu analiz alanı; mobilde açılır menü ve alt alta sonuç panelleri kullanılır. Tasarımın temsili MR görselleri `frontend/public/design` içinde bulunur. Bunlar veri seti örnek kartları ve isteğe bağlı örnek dosya seçimi içindir; analiz sonuçları gerçek API çıktılarından hesaplanır. Karşılaştırmadaki eksik deney ölçümleri boş gösterilir. Eğitim grafikleri ve ayrıntılı deney kayıtları karşılaştırma ekranındaki açılır bölümde korunur.
-
-## Dengeli veri setiyle Colab eğitimi
-
-Yeni Training/Testing arşivi için [adım adım Colab rehberi](docs/COLAB_7200.md) ve [denetim bulguları](docs/DATASET_7200_AUDIT.md) hazırlanmıştır. Ham veri dengeli olsa da eğitim–test piksel ve yakın tekrarları bulunmuştur; temiz manifestte 6.191 görüntü kullanılır. İki baseline/seed42 modeli Colab üzerinde eğitilmiş, son test tamamlanmış ve 14 Aralık 2026 tarihinde yerel uygulamaya ayrı veri bağlamıyla alınmıştır. [Sonuçlar ve başlatma komutu](docs/RESULTS_7200.md). Yeni notebook `output/colab/Synapse_AI_7200.ipynb`, yükleme paketi `output/colab/synapse-7200-data.zip` dosyasıdır.
+Hazır veriyle temel paketi yenilemek için `python -m synapse.colab prepare`, ardından V2 paketi için `python output/colab/build_v2.py` çalıştırın. [Colab rehberinde](docs/COLAB_7200.md) her deney için kullanılacak dosyalar açıklanmıştır.

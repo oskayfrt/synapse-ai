@@ -9,9 +9,8 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 
-from .common import ROOT, CLASSES, read, save
+from .common import ROOT, DATASET, CLASSES, read, save
 
-DATASET = ROOT / 'datasets' / 'balanced7200'
 OUTPUT = ROOT / 'output' / 'colab'
 
 
@@ -128,77 +127,7 @@ def fixed_split(report, out, seed=42):
 
 
 def notebook():
-    from .colab import notebook as original_notebook
-    nb = original_notebook()
-    # Reuse the established installation/upload/resume guards with isolated names.
-    for cell in nb['cells']:
-        text = ''.join(cell['source'])
-        text = text.replace('synapse-colab-data.zip', 'synapse-7200-data.zip').replace('7.700', '7.200')
-        text = text.replace("EXPERIMENT='synapse-v1'", "EXPERIMENT='synapse-balanced7200-v1'")
-        text = text.replace("PROJECT=Path('/content/synapse_ai')", "PROJECT=Path('/content/synapse_7200')")
-        text = text.replace("os.environ['SYNAPSE_ARTIFACTS']=str(ARTIFACTS)", "os.environ['SYNAPSE_ARTIFACTS']=str(ARTIFACTS)\nos.environ['SYNAPSE_DATA']=str(PROJECT/'datasets/balanced7200/images')")
-        text = text.replace("'--device','cuda','--threads','2','--resume'", "'--device','cuda','--threads','2','--resume','--validation-only'")
-        text = text.replace("lr=1e-4)", "lr=1e-4,validation_only=True)")
-        text = text.replace("lr=1e-4,validation_only=True)", "lr=1e-4,validation_only=True,manifest_sha256=hashlib.sha256((ARTIFACTS/'manifest.json').read_bytes()).hexdigest())")
-        cell['source'] = text.splitlines(True)
-    def md(text):
-        return dict(cell_type='markdown', metadata={}, source=text.splitlines(True))
-    def code(text):
-        return dict(cell_type='code', metadata={}, execution_count=None, outputs=[], source=text.splitlines(True))
-    nb['cells'][0] = md('''# Synapse AI — Yeni 7.200 görüntülük veri seti
-
-**T4 GPU seçin. Hücreleri sırayla çalıştırın.** Bu notebook eski deneyden ayrıdır.
-İlk eğitim ImageNet ön eğitimli ResNet18 ve DenseNet121, seed 42, 15 epoch ile başlar.
-Training havuzundan seçim/kalibrasyon/eşik bölümleri ayrılmıştır. Benzer gruplar bölünmez.
-Testing görüntüleri eğitime taşınmaz. Teste benzeyen Training görüntüleri dışlanır.
-Nihai sayılar ZIP içindeki `artifacts/audit.json` denetimine bağlıdır; denge zorla oluşturulmaz.
-Hasta düzeyinde ayrım doğrulanmamıştır. Klinik tanı için değildir.
-''')
-    nb['cells'][2] = md('''## 2. Yeni veri paketini yükleyin
-Yalnız **synapse-7200-data.zip** seçin. İndirdiğiniz ham `archive.zip` veya eski 7.700 görüntülük paketi seçmeyin.
-Paket yeni veri, denetim, sabit manifest ve eğitim kodunu içerir. Eski model ağırlıkları içermez.
-''')
-    # Replace test reporting/export with validation reporting and an explicit final gate.
-    index = next(i for i, cell in enumerate(nb['cells']) if '## Sonuçları incele' in ''.join(cell['source']))
-    nb['cells'] = nb['cells'][:index]
-    nb['cells'].extend([
-        md('''## 6. Eğitim sonuçları — yalnız doğrulama
-Bu aşamada son test değerlendirilmez. Ayar değişikliği gerekiyorsa yalnız seçim kaybını kullanın.
-Bu başlangıç karşılaştırması tek seed içerir; üç seed tekrarı yerine geçmez.
-Baseline koşusunda sıcaklık 1’dir; kalibrasyon varyantı ayrıca planlanabilir.
-'''),
-        code("""for path in sorted((ARTIFACTS/'runs').glob('*/result.json')):
-    r=json.loads(path.read_text())
-    best=min(r['history'],key=lambda epoch:epoch['val_loss'])
-    print(path.parent.name, '| en iyi epoch:', best['epoch'], '| seçim kaybı:',round(best['val_loss'],5), '| seçim doğruluğu:',round(best['val_accuracy']*100,3))
-print('Eğitim tamamlandıysa bu çıktıyı paylaşın. Son test hücresini henüz açmayın.')
-"""),
-        md('''## 7. Son test — şimdilik KAPALI
-Eğitim ayarları ve adaylar kesinleşince `RUN_FINAL_TEST=True` yapın.
-Bu hücre yeniden eğitim yapmaz; sabit checkpointleri değerlendirir. Test sonuçlarıyla ayar/model seçmeyin.
-İlk deneme için iki mimari, baseline ve seed42 önceden belirlenmiştir.
-'''),
-        code("""RUN_FINAL_TEST=False
-if RUN_FINAL_TEST:
-    if MODELS!=['resnet18','densenet121'] or SEEDS!=[42] or VARIANTS!=['baseline']:
-        raise ValueError('Bu final planı yalnız iki baseline / seed42 içindir. Yeni deney için ayrı plan hazırlayın.')
-    subprocess.run([sys.executable,'-u','-m','synapse.balanced','evaluate','--device','cuda'],check=True)
-else:
-    print('Test kapalı. Önce eğitim çıktısını inceleyelim.')
-"""),
-        md('''## 8. Tamamlanmış sonuç paketini indirin
-Yalnız son test tamamlandıktan sonra çalışır. Eğitim ilerlemeleri Drive’da kalır.
-Dosyayı bilgisayarda açmayın veya eski modellerin üzerine kopyalamayın; yeni veri için ayrı içe aktarım yapılacak.
-'''),
-        code("""bundle=ARTIFACTS.parent/'synapse-7200-trained-models.zip'
-if not bundle.exists():
-    print('Henüz sonuç paketi yok. Eğitim bitince önce eğitim çıktısını paylaşın; son test daha sonra açılacak.')
-else:
-    files.download(str(bundle))
-"""),
-    ])
-    nb['metadata']['colab']['name'] = 'Synapse_AI_7200.ipynb'
-    return nb
+    return read(OUTPUT / 'Synapse_AI_7200.ipynb')
 
 
 def prepare(archive):
@@ -229,7 +158,6 @@ def prepare(archive):
 
 def package_dataset(images, artifacts):
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    save(OUTPUT / 'Synapse_AI_7200.ipynb', notebook())
     package = OUTPUT / 'synapse-7200-data.zip'
     with zipfile.ZipFile(package, 'w', compression=zipfile.ZIP_STORED) as bundle:
         for source in sorted((ROOT / 'synapse').glob('*.py')):

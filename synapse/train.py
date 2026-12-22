@@ -29,7 +29,7 @@ def run(args,name,seed,variant):
     os.environ.setdefault('TORCH_HOME',str(ART/'torch-cache'))
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed); torch.set_num_threads(args.threads)
     torch.use_deterministic_algorithms(True); torch.backends.cudnn.benchmark=False
-    manifest=read(ART/'manifest.json'); parts=manifest['parts']; smoke=args.smoke
+    manifest=load_manifest(); parts=manifest['parts']; smoke=args.smoke
     validation_only=getattr(args,'validation_only',False)
     # Smoke uses real train/validation images, never the final test.
     if smoke:
@@ -128,12 +128,31 @@ def run(args,name,seed,variant):
         save(output/'predictions.json',dict(paths=[r['path'] for r in parts['test']],groups=groups,y=ty.tolist(),probabilities=tp.tolist()))
     save(output/'result.json',result); print(f'Completed {output}',flush=True)
 
+def load_manifest():
+    manifest = read(ART / 'manifest.json')
+    if (manifest.get('protocol') != 'supplied-testing-group-split-7200-v1'
+            or manifest.get('supplied_test') is not True
+            or set(manifest['parts']) != {'train', 'selection', 'calibration', 'threshold', 'test'}):
+        raise ValueError('Expected the balanced7200 manifest. Run python -m synapse.balanced prepare archive.zip')
+    return manifest
+
+
 def verify_manifest():
-    manifest=read(ART/'manifest.json'); seen=set(); group_parts={}
+    from collections import Counter
+    manifest = load_manifest()
+    root = DATA.resolve()
+    files = {p.relative_to(DATA).as_posix() for p in DATA.rglob('*') if p.is_file()}
+    expected = {(c, split): size for c in CLASSES for split, size in [('Training', 1400), ('Testing', 400)]}
+    if Counter(tuple(p.split('/')[:2]) for p in files) != expected:
+        raise ValueError('Expected 7200 images with 1400 Training and 400 Testing per class')
+    seen=set(); group_parts={}
     for part,rows in manifest['parts'].items():
         for row in rows:
+            split = 'Testing' if part == 'test' else 'Training'
+            if row['path'] not in files or row['path'].split('/')[:2] != [row['label'], split]:
+                raise ValueError('Manifest class or source split mismatch')
             path=(DATA/row['path']).resolve()
-            if not path.is_relative_to(DATA.resolve()) or row['path'] in seen: raise ValueError('Unsafe or overlapping manifest path')
+            if not path.is_relative_to(root) or row['path'] in seen: raise ValueError('Unsafe or overlapping manifest path')
             seen.add(row['path'])
             if row['group'] in group_parts and group_parts[row['group']]!=part: raise ValueError('Duplicate group crosses partitions')
             group_parts[row['group']]=part
@@ -149,5 +168,3 @@ def main():
         for name in a.models:
             for variant in a.variants: run(a,name,seed,variant)
 if __name__=='__main__': main()
-
-

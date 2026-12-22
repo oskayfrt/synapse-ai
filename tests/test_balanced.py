@@ -78,7 +78,18 @@ def test_notebook_isolated_and_final_test_off():
     combined = '\n'.join(cells)
     assert 'synapse-colab-data.zip' not in combined
     assert "EXPERIMENT='synapse-balanced7200-v1'" in combined
-    assert "os.environ['SYNAPSE_DATA']" in combined
+    assert 'synapse-7200-data.zip' in combined
     assert "'--validation-only'" in combined
     assert 'RUN_FINAL_TEST=False' in combined
     assert '/content/synapse_ai' not in combined
+
+def test_dataset_root_and_source_counts(tmp_path, monkeypatch):
+    from synapse import train, common
+    assert common.DATA == common.ROOT / 'datasets' / 'balanced7200' / 'images'
+    monkeypatch.setattr(train, 'DATA', tmp_path)
+    monkeypatch.setattr(train, 'ART', tmp_path)
+    parts = {k: [] for k in ('train', 'selection', 'calibration', 'threshold', 'test')}
+    common.save(tmp_path / 'manifest.json', dict(protocol='supplied-testing-group-split-7200-v1',
+                                                supplied_test=True, parts=parts))
+    with pytest.raises(ValueError, match='7200 images'):
+        train.verify_manifest()

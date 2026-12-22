@@ -70,7 +70,5 @@ def split(report, out=ART, seed=42):
     manifest=dict(protocol='custom-image-group-split-v1',seed=seed,patient_level=False,official_test=False,parts=parts,
                   audit_fingerprint=hashlib.sha256(json.dumps(report['rows'],sort_keys=True).encode()).hexdigest())
     save(out/'manifest.json',manifest); return manifest
-if __name__=='__main__':
-    p=argparse.ArgumentParser(); p.add_argument('--data',type=Path,default=DATA); p.add_argument('--out',type=Path,default=ART); a=p.parse_args()
-    r=audit(a.data,a.out); m=split(r,a.out); print({k:v for k,v in r.items() if k not in ['rows','conflicting_groups']}); print({k:len(v) for k,v in m['parts'].items()})
-
+if __name__ == '__main__':
+    raise SystemExit('Use python -m synapse.balanced prepare archive.zip for the fixed 7200 split.')

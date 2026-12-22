@@ -159,7 +159,7 @@ def test_validation_only_never_loads_test_images(tmp_path,monkeypatch):
         rows.append(dict(path=path.name,label=c,group=str(i)))
     parts={name:list(rows) for name in ['train','selection','calibration','threshold']}
     parts['test']=[dict(path='DO_NOT_READ.png',label='notumor',group='test')]
-    save(art/'manifest.json',dict(parts=parts))
+    save(art/'manifest.json',dict(protocol='supplied-testing-group-split-7200-v1',supplied_test=True,parts=parts))
     monkeypatch.setattr(training,'ART',art);monkeypatch.setattr(training,'DATA',data)
     monkeypatch.setattr(training,'build',lambda *a,**kw:torch.nn.Sequential(torch.nn.AdaptiveAvgPool2d(1),torch.nn.Flatten(),torch.nn.Linear(3,4)))
     args=argparse.Namespace(smoke=False,no_pretrained=True,threads=1,device='cpu',batch_size=4,freeze=False,lr=1e-4,resume=False,epochs=1,bootstrap=10,validation_only=True)
@@ -170,28 +170,22 @@ def test_validation_only_never_loads_test_images(tmp_path,monkeypatch):
     assert result['selection_metrics']['accuracy']>=0
     assert 'evaluations' not in result and not (folder/'predictions.json').exists()
 
-def test_existing_colab_trainer_can_be_patched_for_validation():
-    import ast,zipfile
-    from pathlib import Path
-    cell=Path('output/colab/DenseNet_Veriyi_Artir.py').read_text(encoding='utf-8-sig')
-    compile(cell,'augmentation_cell','exec')
-    tree=ast.parse(cell);assignment=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='edits' for t in n.targets))
-    edits=ast.literal_eval(assignment.value)
-    with zipfile.ZipFile('output/colab/synapse-colab-data.zip') as z: source=z.read('synapse/train.py').decode('utf-8-sig').replace('\r\n','\n')
-    for old,new in edits:
-        assert source.count(old)==1
-        source=source.replace(old,new,1)
-    compile(source,'patched_train','exec')
-    assert 'if not smoke and not getattr' in source
+def test_old_manifest_rejected(tmp_path,monkeypatch):
+    import pytest
+    import synapse.train as training
+    from synapse.common import save
+    monkeypatch.setattr(training,'ART',tmp_path)
+    save(tmp_path/'manifest.json',dict(protocol='custom-image-group-split-v1',parts={}))
+    with pytest.raises(ValueError,match='balanced7200'):
+        training.verify_manifest()
 
-def test_lr_early_stop_patch_and_resume(tmp_path):
-    import argparse,types,zipfile,torch
-    from synapse.tuning import patch_trainer
+
+def test_lr_early_stop_and_resume(tmp_path,monkeypatch):
+    import argparse,torch
+    import synapse.train as module
     from synapse.common import save,read
-    with zipfile.ZipFile('output/colab/synapse-colab-data.zip') as z:
-        source=patch_trainer(z.read('synapse/train.py').decode('utf-8-sig'))
-    module=types.ModuleType('synapse._lr_test');module.__package__='synapse'
-    exec(compile(source,'patched_lr_train','exec'),module.__dict__)
+    for key in ('DATA','ART','build','infer'):
+        monkeypatch.setattr(module,key,getattr(module,key))
     data=tmp_path/'images';data.mkdir();art=tmp_path/'artifacts';art.mkdir()
     rows=[]
     for i,c in enumerate(CLASSES):
@@ -199,21 +193,21 @@ def test_lr_early_stop_patch_and_resume(tmp_path):
         rows.append(dict(path=path.name,label=c,group=str(i)))
     parts={name:list(rows) for name in ['train','selection','calibration','threshold']}
     parts['test']=[dict(path='DO_NOT_READ.png',label='notumor',group='test')]
-    save(art/'manifest.json',dict(parts=parts))
+    save(art/'manifest.json',dict(protocol='supplied-testing-group-split-7200-v1',supplied_test=True,parts=parts))
     module.DATA=data;module.ART=art
     module.build=lambda *a,**kw:torch.nn.Sequential(torch.nn.AdaptiveAvgPool2d(1),torch.nn.Flatten(),torch.nn.Linear(3,4))
     module.infer=lambda *a,**kw:(np.zeros((4,4),dtype=np.float32),np.arange(4),0.)
     args=argparse.Namespace(smoke=False,no_pretrained=True,threads=1,device='cpu',batch_size=4,freeze=False,lr=1e-4,resume=False,epochs=15,bootstrap=10,validation_only=True)
-    module.run(args,'resnet18',42,'lr_earlystop')
-    folder=art/'runs/resnet18-lr_earlystop-42';result=read(folder/'result.json')
-    assert len(result['history'])==5
-    assert result['history'][-1]['learning_rate']<result['history'][0]['learning_rate']
+    module.run(args,'resnet18',42,'robust')
+    folder=art/'runs/resnet18-robust-42';result=read(folder/'result.json')
+    assert len(result['history'])==7
+    assert result['history'][-1]['lr']<result['history'][0]['lr']
     assert result['evaluation_scope']=='validation_only' and not (folder/'predictions.json').exists()
     saved=torch.load(folder/'progress.pt',weights_only=True)
-    assert saved['bad_epochs']==4 and 'scheduler' in saved
+    assert len(saved['history'])==7 and 'scheduler' in saved
     args.resume=True
-    module.run(args,'resnet18',42,'lr_earlystop')
-    assert len(read(folder/'result.json')['history'])==5
+    module.run(args,'resnet18',42,'robust')
+    assert len(read(folder/'result.json')['history'])==7
 
 def test_final_evaluation_saved_checkpoints_only(tmp_path,monkeypatch):
     import hashlib,torch
@@ -229,6 +223,7 @@ def test_final_evaluation_saved_checkpoints_only(tmp_path,monkeypatch):
     monkeypatch.setattr(training,'ART',art);monkeypatch.setattr(training,'DATA',data)
     def tiny(*a,**kw):return torch.nn.Sequential(torch.nn.AdaptiveAvgPool2d(1),torch.nn.Flatten(),torch.nn.Linear(3,4))
     monkeypatch.setattr(final,'build',tiny)
+    monkeypatch.setattr(final,'verify_manifest',lambda: read(art/'manifest.json'))
     # Deliberately synthetic fixtures: test the evaluator, not model performance.
     for variant in ['baseline','lr_earlystop']:
         name=f'densenet121-{variant}-42';folder=art/'runs'/name;folder.mkdir(parents=True)

@@ -2,8 +2,9 @@ from pathlib import Path
 import json
 import os
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get('SYNAPSE_DATA', str(ROOT / 'MRI-Brain-Tumor-Detection-main' / 'mri-images')))
-ART = Path(os.environ.get('SYNAPSE_ARTIFACTS', str(ROOT / 'artifacts')))
+DATASET = ROOT / 'datasets' / 'balanced7200'
+DATA = DATASET / 'images'
+ART = Path(os.environ.get('SYNAPSE_ARTIFACTS', DATASET / 'artifacts'))
 CLASSES = ['glioma', 'meningioma', 'notumor', 'pituitary']
 def save(path, value):
     path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)

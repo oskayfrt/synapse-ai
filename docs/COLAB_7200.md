@@ -2,7 +2,7 @@
 
 14 Aralık 2026: İlk iki baseline/seed42 eğitimi ve son test tamamlandı; sonuç paketi yerelde doğrulanıp ayrı veri bağlamına alındı. [Sonuçlar ve yeniden başlatma](RESULTS_7200.md).
 
-Bu deney önceki 7.700 görüntülük veri ve model sonuçlarından ayrıdır. Eski uygulama modelleri eğitim sırasında değiştirilmez.
+Tüm eğitimler aynı denetlenmiş 7.200 görüntülük veri setini kullanır.
 
 ## Hazır dosyalar
 
@@ -11,7 +11,7 @@ Proje kökündeki `output/colab` klasöründen şu iki dosyayı kullanın:
 - `Synapse_AI_7200.ipynb`: yeni Colab notebook’u.
 - `synapse-7200-data.zip`: yeni görüntüler, denetim, sabit bölmeler ve eğitim kodu.
 
-Ham `Downloads/archive.zip` veya eski `synapse-colab-data.zip` bu notebook’a yüklenmemelidir.
+Ham `Downloads/archive.zip` bu notebook’a yüklenmemelidir.
 
 Paketi yeniden oluşturmak için Python bağımlılıkları kurulmuş ortamda:
 
@@ -51,4 +51,8 @@ Aynı notebook’u aynı paket ve deney adıyla tekrar çalıştırın. Aynı e�
 
 ## Eğitimden sonra
 
-Son test için iki baseline/seed42 checkpointi, eğitim bitmeden tanımlanmış plana göre değerlendirilir. Testten model veya eşik seçilmez. Sonuç paketi `synapse-7200-trained-models.zip` adını alır. Yeni manifest eski uygulamanın manifestinden farklıdır; eski içe aktarma komutunu doğrudan çalıştırmayın. Yeni sonuçlar ayrı veri bağlamıyla doğrulanıp ardından uygulamaya alınacaktır.
+Son test için iki baseline/seed42 checkpointi, eğitim bitmeden tanımlanmış plana göre değerlendirilir. Testten model veya eşik seçilmez. Sonuç paketi `synapse-7200-trained-models.zip` adını alır. İçe aktarmak için `.\scripts\import-colab.ps1 -Archive "paket-yolu.zip"` çalıştırın.
+
+## V2
+
+Önce temel paketi oluşturun. Ardından `python output/colab/build_v2.py` çalıştırıp `Synapse_AI_V2.ipynb` ile `synapse-v2-data.zip` dosyalarını eşleştirin. V2 aynı görüntüleri ve sabit bölmeleri kullanır. Eğitim sonuçları Drive’da ayrı tutulur.

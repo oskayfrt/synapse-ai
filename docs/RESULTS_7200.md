@@ -32,7 +32,7 @@ Dosya hashleri ve doğrulanan sayısal özet yerel `datasets/balanced7200/artifa
 .\scripts\start.ps1 -Dataset balanced7200 -Port 8001
 ```
 
-Varsayılan `-Dataset auto`, yeni iki model işaretçisi mevcutsa yeni bağlamı seçer. Eski sonuçları açmak için `-Dataset legacy` kullanılabilir. Açık sunucuyu kapatmadan aynı portta ikinci sunucu başlatmayın.
+Başlatma komutu yalnızca balanced7200 verisini kullanır.
 
 ## V2 deney sonuçları
 

@@ -1,6 +1,6 @@
 # Bilimsel protokol ve sınırlar
 
-PDF'deki 7.023 görüntü (5.712 eğitim / 1.311 test) ile bu klasördeki 7.700 görüntü aynı doğrulanmış sürüm değildir. Yerel sınıf sayıları 1.826 glioma, 2.060 meningioma, 1.632 notumor, 2.182 pituitary. Yerel adlar özgün test üyeliğini güvenilir biçimde yeniden kurmaya yetmez. Yeni manifest görüntü benzerliği gruplarına dayalı özel bölmedir; resmî veya hasta düzeyinde test olarak sunulmaz. Kaynak/lisans bilgisi yerel dosyalardan doğrulanamıyor; yeniden dağıtımdan önce doğrulanmalıdır. PDF'deki literatür iddiaları burada doğrulanmış bulgular olarak tekrarlanmamıştır.
+Tek kaynak 7.200 görüntülük Training/Testing arşividir. [Denetim ve sabit bölmeler](DATASET_7200_AUDIT.md).
 
 Denetim üç katmanlıdır: dosya SHA-256, boyut+çözülmüş RGB piksel SHA-256, 64 bit dHash Hamming ≤4 ve 32×32 gri küçük resimde ortalama mutlak fark ≤0.025. Yakın tekrar araması 5 ayrık hash bloğu sayesinde Hamming ≤4 adaylarını eksiksiz tarar. Bağlı bileşenler bölünmez. Farklı etiket içeren bileşenler tüm deneylerden dışlanır; insan incelemesi gerektirir. Algısal yöntem küçük tümör farklılıklarını ayırt edemeyebilir, kırpılmış/döndürülmüş veya aynı hastanın başka kesitlerini kaçırabilir. Bu nedenle hasta/kaynak sızıntısının yokluğu kanıtlanmış değildir. Kesin tekrarlar aynı grupta tutulur; deneyde tutuldukları için büyük grupların ağırlık etkisi vardır. Sonuçlarda bu sınır raporlanmalıdır.
 
