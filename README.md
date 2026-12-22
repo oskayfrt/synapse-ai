@@ -6,15 +6,27 @@ Synapse AI, tek bir beyin MR kesitini ResNet18 ve DenseNet121 ile analiz eder. �
 
 [Kurulum](#hızlı-başlangıç--windows) · [Colab rehberi](docs/COLAB_7200.md) · [Deney sonuçları](docs/RESULTS_7200.md)
 
-![Synapse AI tasarım önizlemesi. Solda MR yükleme alanı, sağda ResNet18 ve DenseNet121 karşılaştırma paneli.](docs/images/synapse-preview.jpg)
+## Uygulama ekranları
 
-*Arayüz tasarımından bir önizleme. Uygulamadaki kontroller ve görünüm sürüme göre değişebilir.*
+Aşağıdaki ekran görüntüleri yerelde çalışan Synapse AI uygulamasından alındı. Analizde uygulamanın kendi temsili MR örneği kullanıldı.
 
-## Bir MR kesiti nasıl incelenir?
+### 1. Görüntü yükleme
 
-1. **Görüntüyü yükleyin.** Kişisel bilgileri temizlenmiş bir JPG veya PNG dosyası seçin. İki model de aynı 224 × 224 piksellik girdiyi kullanır.
-2. **Skorları karşılaştırın.** Her modelin glioma, meningioma, hipofiz tümörü ve “tümör yok” sınıflarına verdiği skorları inceleyin.
-3. **Grad-CAM haritasını açın.** Modeli seçip saydamlığı değiştirerek renkli haritayı orijinal kesitle karşılaştırın. Harita tümör sınırlarını belirlemez.
+JPG veya PNG dosyasını yükleme alanına sürükleyin ya da **Dosya seç** ile temsili örneği açın.
+
+![Synapse AI görüntü analizi ekranında dosya yükleme alanı ve sonuç paneli](docs/images/upload.png)
+
+### 2. Model sonuçları
+
+**Analizi başlat** düğmesine bastığınızda ResNet18 ve DenseNet121 aynı kesiti değerlendirir. Sağdaki kartlarda her modelin dört sınıfa verdiği skorları karşılaştırabilirsiniz. Yüzdeler bu tek görüntüye ait model skorlarıdır.
+
+![Solda temsili MR kesiti, sağda ResNet18 ve DenseNet121 sınıf skorları](docs/images/analysis.png)
+
+### 3. Grad-CAM ile inceleme
+
+**Grad-CAM** sekmesinde model seçip haritanın saydamlığını ayarlayabilirsiniz. Bu örnekte DenseNet121 için seçilen sınıfın skoruna katkıda bulunan bölgeler renklendirildi. Renkler tümör sınırlarını göstermez.
+
+![Aynı MR kesiti üzerinde DenseNet121 Grad-CAM haritası ve yüzde 60 saydamlık ayarı](docs/images/gradcam.png)
 
 ## V2 deneyinde hangi sınıflar karıştı?
 
