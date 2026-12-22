@@ -135,15 +135,11 @@ Testler: geçersiz/büyük dosya reddi, model yokken sahte tahmin engeli, tekrar
 
 ## Kaynak ve atıf
 
-Bu çalışma, Tristan Pedro tarafından hazırlanmış **MRI-Brain-Tumor-Detection** projesini başlangıç olarak kullanır. Özgün yazarın README dosyası ve legacy uygulaması [iç proje klasöründe](MRI-Brain-Tumor-Detection-main/README.md) korunmuştur. Synapse AI katmanı React/TypeScript arayüzü, FastAPI servisi ve PyTorch araştırma akışını ekler.
+Bu çalışma, Tristan Pedro tarafından hazırlanmış **MRI-Brain-Tumor-Detection** projesini başlangıç olarak kullanır. Özgün uygulama ve açıklamaları [projenin önceki sürümünde](https://github.com/oskayfrt/synapse-ai/tree/1bb40fe4bac01977cacf49205a1c428241e1446a/MRI-Brain-Tumor-Detection-main) inceleyebilirsiniz. Synapse AI katmanı React/TypeScript arayüzü, FastAPI servisi ve PyTorch araştırma akışını ekler.
 
 Veri kaynağı: [Brain Tumor MRI Dataset — Masoud Nickparvar / Kaggle](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset). Veri seti ve model ağırlıkları bu depoya dahil değildir. Veri setini kullanmadan veya yeniden dağıtmadan önce kaynak kullanım koşullarını kontrol edin.
 
 Yerel raporlar, deney çıktıları ve bağımlılıklar da depoya dahil edilmez. README içindeki eğitim ve veri denetimi sonuçları yerel çalışmaya aittir; yeni kurulumda veri denetimi ve eğitim adımları ayrıca çalıştırılmalıdır. Eğitim tamamlanıp bir model aktive edilene kadar uygulama tahmin üretmez.
-
-## Eski proje
-
-Orijinal Flask uygulaması, CNN ağırlıkları, notebook ve README **içteki `MRI-Brain-Tumor-Detection-main` klasöründe korunmuştur**. Yeni kök requirements dosyası PyTorch uygulamasına aittir; eski bağımlılık listesi `docs/requirements-legacy.txt` içinde de saklıdır. Legacy uygulama TensorFlow gerektirir, güvenilir pickle okur ve yükleme hatasını yalnız loglayabilir; bu ortamda TensorFlow bulunmadığından eski modelin çalışma başarısı doğrulanmamıştır. Eski sonuçlar yeni bilimsel karşılaştırmada kullanılmaz. Bilinmeyen pickle/Keras dosyalarını yüklemeyin.
 
 ## Yapı
 
