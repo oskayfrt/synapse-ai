@@ -33,7 +33,7 @@ def available():
                 ref=read(pointer); path=(ART/ref['checkpoint']).resolve()
                 if not path.is_relative_to((ART/'runs').resolve()): raise ValueError('Checkpoint must be under artifacts/runs')
                 if not path.is_file(): raise ValueError('Checkpoint missing')
-                info.update(available=True,checkpoint=str(path),version=ref['version'])
+                info.update(available=True,message='Model analize hazır.',checkpoint=str(path),version=ref['version'])
             except (ValueError,KeyError,OSError) as e: info['message']=str(e)
         result.append(info)
     return result
@@ -41,18 +41,17 @@ def available():
 def encode(im):
     b=io.BytesIO(); im.save(b,format='PNG'); return 'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 
-def decision(probabilities, threshold):
+def decision(probabilities):
     p=np.asarray(probabilities,dtype=float)
     if p.shape!=(4,) or not np.isfinite(p).all() or (p<0).any() or not np.isclose(p.sum(),1,atol=1e-5):
         raise ValueError('Invalid model probabilities')
-    if threshold is None or not 0<=threshold<=1:
-        raise ValueError('A validated tumor threshold is required')
-    positive=bool(1-p[2]>=threshold)
-    tumor_indices=[0,1,3]
-    index=tumor_indices[int(np.argmax(p[tumor_indices]))] if positive else 2
-    return dict(predicted_class=CLASSES[index],tumor_positive=positive,
-                tumor_subtype=CLASSES[index] if positive else None,
-                raw_predicted_class=CLASSES[int(p.argmax())])
+    # Binary sensitivity thresholds belong to evaluation, not four-class inference.
+    label = CLASSES[int(p.argmax())]
+    positive = label != 'notumor'
+    return dict(predicted_class=label, raw_predicted_class=label,
+                tumor_positive=positive, tumor_subtype=label if positive else None)
+
+
 async def image(file):
     limit=int(os.getenv('SYNAPSE_MAX_UPLOAD_MB','10'))*1024*1024
     raw=await file.read(limit+1)
@@ -99,13 +98,12 @@ def analyze(im):
                     CACHE[key]=(model,ck['config'],cutoff)
                 model,config,cutoff=CACHE[key]; x=transform(prepared=True)(original).unsqueeze(0).to(device); t=time.perf_counter()
                 with torch.no_grad(): p=(model(x)/config['temperature']).softmax(1)[0].cpu().numpy()
-                target=next(t for t in config['thresholds'] if t['target']==.95)
-                verdict=decision(p,target['threshold']); ix=CLASSES.index(verdict['raw_predicted_class'])
+                verdict=decision(p); ix=CLASSES.index(verdict['predicted_class'])
                 cam=gradcam(model,x,info['name'],ix)
                 heat=np.stack([cam,np.maximum(0,1-abs(cam-.5)*2),1-cam],axis=2)
                 overlay=Image.fromarray(np.uint8(.55*np.asarray(original)+.45*heat*255))
                 outputs.append(info|verdict|dict(uncertain=low_margin(p,cutoff),heatmap_class=CLASSES[ix],probabilities={c:float(v) for c,v in zip(CLASSES,p)},temperature=config['temperature'],
-                    tumor_probability=float(1-p[2]),threshold=target['threshold'],
+                    tumor_probability=float(1-p[2]),
                     milliseconds=(time.perf_counter()-t)*1000,heatmap=encode(overlay),aligned_original=encode(original)))
             except Exception as e:
                 import logging
@@ -152,7 +150,7 @@ def pdf(result,im):
         c.setFont(bold,13); c.drawString(44,y,model['name']); y-=22; c.setFont(font,10)
         lines=['Model kullanılamıyor. Tahmin üretilmedi.']
         if model['available']:
-            top=model['raw_predicted_class']
+            top=model['predicted_class']
             names=dict(glioma='Glioma',meningioma='Meningioma',pituitary='Hipofiz tümörü',notumor='Tümör yok')
             scores={k:f"%{v*100:.1f}".replace('.',',') for k,v in model['probabilities'].items()}
             lines=[f"En yüksek model skoru: {names[top]} {scores[top]}",

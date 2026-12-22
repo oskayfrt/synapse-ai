@@ -93,21 +93,36 @@ def test_checkpoint_inference_and_smoke_rejection(tmp_path,monkeypatch):
     r=client.post('/api/analyze',files={'file':('scan.png',b.getvalue(),'image/png')})
     assert r.status_code==200
     m=r.json()['models'][0];assert m['available'];assert abs(sum(m['probabilities'].values())-1)<1e-5;assert m['heatmap'].startswith('data:image/png;base64,')
+    ready, missing = client.get('/api/health').json()['models']
+    assert ready['available'] and ready['message'] == m['message'] == 'Model analize hazır.'
+    assert not missing['available'] and missing['message'] != ready['message']
+    assert m['predicted_class'] == m['heatmap_class'] == max(m['probabilities'],key=m['probabilities'].get)
+    assert 'threshold' not in m
     checkpoint.update(trained=False,smoke=True);torch.save(checkpoint,folder/'model.pt');api.CACHE.clear()
     r=client.post('/api/analyze',files={'file':('scan.png',b.getvalue(),'image/png')})
     assert not r.json()['models'][0]['available'];assert 'probabilities' not in r.json()['models'][0]
     api.CACHE.clear()
 
-def test_tumor_first_then_subtype():
+@pytest.mark.parametrize('scores,label', [
+    ([.25,.20,.40,.15], 'notumor'),
+    ([.388,.233,.378,.001], 'glioma'),
+    ([.995,.002,.003,0], 'glioma'),
+    ([.1,.7,.1,.1], 'meningioma'),
+    ([.1,.1,.1,.7], 'pituitary'),
+])
+def test_single_class_decision(scores,label):
     from synapse.api import decision
-    # notumor is the largest individual class, yet aggregate tumor passes the threshold.
-    r=decision([.25,.20,.40,.15],.55)
-    assert r['tumor_positive'] and r['tumor_subtype']=='glioma'
-    assert r['predicted_class']=='glioma' and r['raw_predicted_class']=='notumor'
-    r=decision([.30,.25,.20,.25],.9)
-    assert not r['tumor_positive'] and r['tumor_subtype'] is None and r['predicted_class']=='notumor'
-    with pytest.raises(ValueError): decision([0,0,float('nan'),0],.5)
-    with pytest.raises(ValueError): decision([.1,.1,.7,.1],None)
+    result=decision(scores)
+    assert result['predicted_class']==result['raw_predicted_class']==label
+    assert result['tumor_positive']==(label!='notumor')
+    assert result['tumor_subtype']==(None if label=='notumor' else label)
+
+
+def test_invalid_class_scores():
+    from synapse.api import decision
+    for scores in ([0,0,float('nan'),0],[.1,.1,.1,.1],[-1,1,1,0],[.5,.5]):
+        with pytest.raises(ValueError): decision(scores)
+
 
 def test_colab_notebook_code_compiles():
     from synapse.colab import notebook
