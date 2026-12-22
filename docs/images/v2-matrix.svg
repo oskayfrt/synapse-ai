@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 446" width="940" height="446" font-family="Arial,sans-serif" fill="#203e39">
+<title>V2 sınıflandırma sonuçları</title>
+<rect width="940" height="446" rx="18" fill="#f6f5f0"/>
+<text x="32" y="44" font-size="26" font-weight="bold">V2 · 1.589 test görüntüsü</text>
+<text x="906" y="44" text-anchor="end" font-size="21">1.498 doğru  /  91 hata</text>
+<text x="32" y="85" font-size="17">Veri etiketi ↓</text>
+<text x="220" y="85" font-size="17">Model tahmini →</text>
+<text x="32" y="172" font-size="19">Glioma</text>
+<text x="304" y="121" text-anchor="middle" font-size="19">Glioma</text>
+<rect x="220" y="137" width="168" height="57" rx="8" fill="#205348"/>
+<text x="304" y="174" text-anchor="middle" font-weight="bold" font-size="24" fill="white">343</text>
+<rect x="394" y="137" width="168" height="57" rx="8" fill="#fbe0ca"/>
+<text x="478" y="174" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">14</text>
+<rect x="568" y="137" width="168" height="57" rx="8" fill="#f2b38b"/>
+<text x="652" y="174" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">36</text>
+<rect x="742" y="137" width="168" height="57" rx="8" fill="#fbe0ca"/>
+<text x="826" y="174" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">2</text>
+<text x="32" y="235" font-size="19">Meningioma</text>
+<text x="478" y="121" text-anchor="middle" font-size="19">Meningioma</text>
+<rect x="220" y="200" width="168" height="57" rx="8" fill="#fbe0ca"/>
+<text x="304" y="237" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">6</text>
+<rect x="394" y="200" width="168" height="57" rx="8" fill="#205348"/>
+<text x="478" y="237" text-anchor="middle" font-weight="bold" font-size="24" fill="white">358</text>
+<rect x="568" y="200" width="168" height="57" rx="8" fill="#f2b38b"/>
+<text x="652" y="237" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">27</text>
+<rect x="742" y="200" width="168" height="57" rx="8" fill="#fbe0ca"/>
+<text x="826" y="237" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">3</text>
+<text x="32" y="298" font-size="19">Tümör yok</text>
+<text x="652" y="121" text-anchor="middle" font-size="19">Tümör yok</text>
+<rect x="220" y="263" width="168" height="57" rx="8" fill="#fbe0ca"/>
+<text x="304" y="300" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">1</text>
+<rect x="394" y="263" width="168" height="57" rx="8" fill="#e6e9e6"/>
+<text x="478" y="300" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">0</text>
+<rect x="568" y="263" width="168" height="57" rx="8" fill="#205348"/>
+<text x="652" y="300" text-anchor="middle" font-weight="bold" font-size="24" fill="white">399</text>
+<rect x="742" y="263" width="168" height="57" rx="8" fill="#e6e9e6"/>
+<text x="826" y="300" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">0</text>
+<text x="32" y="361" font-size="19">Hipofiz tümörü</text>
+<text x="826" y="121" text-anchor="middle" font-size="19">Hipofiz tümörü</text>
+<rect x="220" y="326" width="168" height="57" rx="8" fill="#e6e9e6"/>
+<text x="304" y="363" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">0</text>
+<rect x="394" y="326" width="168" height="57" rx="8" fill="#fbe0ca"/>
+<text x="478" y="363" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">2</text>
+<rect x="568" y="326" width="168" height="57" rx="8" fill="#e6e9e6"/>
+<text x="652" y="363" text-anchor="middle" font-weight="bold" font-size="24" fill="#243833">0</text>
+<rect x="742" y="326" width="168" height="57" rx="8" fill="#205348"/>
+<text x="826" y="363" text-anchor="middle" font-weight="bold" font-size="24" fill="white">398</text>
+<text x="32" y="420" font-size="17">Yeşil hücreler doğru tahminleri, turuncu hücreler hataları gösterir.</text></svg>

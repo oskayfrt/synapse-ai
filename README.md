@@ -1,6 +1,28 @@
 # Synapse AI — Beyin MR Analiz ve Araştırma Platformu
 
-Türkçe React/TypeScript arayüzü, FastAPI servisi ve PyTorch deney altyapısı. Araştırma ve eğitim içindir; klinik tanı veya tedavi üretmez. Colab üzerinde seed 42 ile 15 epoch eğitilen ResNet18 ve DenseNet121 modelleri içe aktarılıp aktive edildi. Üç seed bilimsel tekrarları ve ablation deneyleri henüz tamamlanmadı. Sonuçlar yalnız yerel araştırma bölmesi içindir.
+Synapse AI, tek bir beyin MR kesitini ResNet18 ve DenseNet121 ile analiz eder. İki modelin dört sınıfa verdiği skorları karşılaştırabilir, Grad-CAM ile tahmine katkıda bulunan bölgeleri inceleyebilir ve sonuçları PDF olarak indirebilirsiniz.
+
+> **Araştırma ve eğitim amaçlıdır.** Skorlar kişide tümör bulunma olasılığını göstermez. Uygulama klinik tanı için kullanılamaz.
+
+[Kurulum](#hızlı-başlangıç--windows) · [Colab rehberi](docs/COLAB_7200.md) · [Deney sonuçları](docs/RESULTS_7200.md)
+
+![Synapse AI tasarım önizlemesi. Solda MR yükleme alanı, sağda ResNet18 ve DenseNet121 karşılaştırma paneli.](docs/images/synapse-preview.jpg)
+
+*Arayüz tasarımından bir önizleme. Uygulamadaki kontroller ve görünüm sürüme göre değişebilir.*
+
+## Bir MR kesiti nasıl incelenir?
+
+1. **Görüntüyü yükleyin.** Kişisel bilgileri temizlenmiş bir JPG veya PNG dosyası seçin. İki model de aynı 224 × 224 piksellik girdiyi kullanır.
+2. **Skorları karşılaştırın.** Her modelin glioma, meningioma, hipofiz tümörü ve “tümör yok” sınıflarına verdiği skorları inceleyin.
+3. **Grad-CAM haritasını açın.** Modeli seçip saydamlığı değiştirerek renkli haritayı orijinal kesitle karşılaştırın. Harita tümör sınırlarını belirlemez.
+
+## V2 deneyinde hangi sınıflar karıştı?
+
+Colab’da üç mimariyi üçer farklı başlangıçla eğittik. Dokuz modelin skorlarını eşit ağırlıkla birleştirdiğimizde **dört sınıflı test doğruluğu %94,27** oldu. Web uygulaması ResNet18 ve DenseNet121 sonuçlarını ayrı ayrı gösteriyor.
+
+![V2 karışıklık matrisi. Doğru tahminler glioma için 343, meningioma için 358, tümör yok için 399 ve hipofiz tümörü için 398.](docs/images/v2-matrix.svg)
+
+En sık hata, glioma etiketli 395 görüntünün 36’sının “tümör yok” olarak sınıflandırılmasıydı. Ayrı bir karar eşiğiyle ölçülen tümör duyarlılığı DenseNet121’de %82,42 iken V2’de %78,30 oldu. [Değerlendirme yöntemi ve sınırlamalar](docs/RESULTS_7200.md)
 
 ## Özellikler
 
@@ -32,29 +54,23 @@ python -m uvicorn synapse.api:app --host 127.0.0.1 --port 8000
 
 Geliştirme: backend açıkken ikinci terminalde `npm run dev --prefix frontend`; http://127.0.0.1:5173 üzerinden API proxy bağlantısı hazırdır. Üretim derlemesi `npm run build --prefix frontend`; derleme klasörü backend başlarken bulunursa aynı porttan sunulur. Varsayılan adres yalnız localhost'tur. Veritabanı ve giriş sistemi yoktur.
 
-## Gerçek veri denetimi
+## Veri seti · 7.200 MR görüntüsü
 
-```powershell
-.venv\Scripts\python -m synapse.audit
-```
+Kaynak arşivde dört sınıfın her birinde 1.400 eğitim ve 400 test görüntüsü bulunuyor.
 
-Alternatif olarak yukarıdaki PYTHONPATH ayarıyla `python -m synapse.audit`.
+| Sınıf | Kaynak eğitim | Kaynak test | Ham toplam | Denetim sonrası tüm bölümler |
+|---|---:|---:|---:|---:|
+| Glioma | 1.400 | 400 | 1.800 | 1.647 |
+| Meningioma | 1.400 | 400 | 1.800 | 1.649 |
+| Tümör yok | 1.400 | 400 | 1.800 | 1.226 |
+| Hipofiz tümörü | 1.400 | 400 | 1.800 | 1.669 |
+| **Toplam** | **5.600** | **1.600** | **7.200** | **6.191** |
 
-Yerel `MRI-Brain-Tumor-Detection-main/mri-images` taraması:
+Test görüntüleriyle aynı benzerlik grubundaki 953 eğitim görüntüsünü ve etiketleri çelişen 56 görüntüyü dışarıda bıraktık. Bu nedenle denetimden sonra sınıf sayıları farklılaştı. Hasta düzeyinde ayrım doğrulanmadı.
 
-| Sınıf | Görüntü |
-|---|---:|
-| Glioma | 1.826 |
-| Meningioma | 2.060 |
-| Tümör yok | 1.632 |
-| Hipofiz | 2.182 |
-| Toplam | 7.700 |
+Kalan **6.191** görüntünün **3.451** tanesini eğitim, **461** tanesini model seçimi, **345** tanesini kalibrasyon, **345** tanesini eşik belirleme ve **1.589** tanesini son test için kullandık.
 
-Bozuk görüntü: 0. SHA-256 fazla kopya: 1.106. Çözülmüş RGB piksel fazla kopyası: 1.207. dHash ≤4 ve gri küçük resimde MAE ≤0.025 koşullarını sağlayan yakın çift: 2.666 (birebir kopyaları da içerir; ayrı görüntü sayısı değildir). 1.290 çok üyeli bileşen; en büyük bileşen 30. Çelişkili etiketli bileşenlerin 59 görüntüsü dışlandı.
-
-`artifacts/audit.json` dosya başına hash, etiket, grup ve dışlama kaydı içerir. `artifacts/manifest.json` sabit bölmeleri saklar. Toplam 7.641 dahil görüntü: train 4.585, selection 764, calibration 574, threshold 572, test 1.146. Gruplar bölünmez; manifest bütün mimariler ve seedlerde aynıdır. Yeniden audit çalıştırmak manifesti deterministik biçimde yeniden üretir; devam eden deney sırasında değiştirmeyin.
-
-PDF'deki 7.023 görüntü / resmî 1.311 test ile yerel sürüm farklıdır. Özgün test üyeliği güvenilir biçimde geri kurulamıyor. Bu **özel görüntü grubu bölmesidir**, resmî veya hasta düzeyi bölme değildir. Yakın tekrar tespiti sezgiseldir; aynı hastanın farklı kesitlerini veya kaynak sızıntısını dışlayamaz. Kaynak/lisans ayrıca doğrulanmalıdır. Ayrıntılar `docs/PROTOCOL.md`.
+[Denetim yöntemi ve sınıf dağılımları](docs/DATASET_7200_AUDIT.md) · [7.200 görüntülük deneyin Colab rehberi](docs/COLAB_7200.md)
 
 ## Eğitim ve karşılaştırma
 
@@ -132,14 +148,14 @@ Veri seti, eski/yeni büyük ağırlıklar, sanal ortam ve bağımlılık klasö
 Mimari API referansları: [ResNet18](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html), [DenseNet121](https://docs.pytorch.org/vision/main/models/generated/torchvision.models.densenet121.html).
 
 
-## Colab GPU eğitimi
+## Önceki deneyin Colab kurulumu
 
-Hazır Türkçe notebook ve veri paketi `output/colab` klasöründedir. Adım adım yol: [Colab rehberi](docs/COLAB.md). Yerel koddan paket üretmek için `python -m synapse.colab prepare`; eğitim çıktısını almak için `scripts/import-colab.ps1` kullanın. Analiz artık önce tümör var/yok model kararını, pozitifse üç tümör kategorisinden tahmini gösterir. Drive üzerinde epoch sonu kayıtlarıyla eğitim sürdürülebilir.
+Notebook dosyaları `output/colab` klasöründedir. Veri paketleri yerel olarak oluşturulur. Adım adım yol: [Colab rehberi](docs/COLAB.md). Yerel koddan paket üretmek için `python -m synapse.colab prepare`; eğitim çıktısını almak için `scripts/import-colab.ps1` kullanın. Analiz ekranı her model için dört sınıfın skorlarını gösterir. Drive üzerinde epoch sonu kayıtlarıyla eğitim sürdürülebilir.
 
 ## Arayüz tasarımı
 
 Yeni arayüz [Figma tasarımından](https://www.figma.com/design/mvhIrhzMr6VvcQrtH2QEjL/Untitled?node-id=2-2) React ve yerel CSS ile uygulanmıştır. Masaüstünde lacivert sol menü ve iki sütunlu analiz alanı; mobilde açılır menü ve alt alta sonuç panelleri kullanılır. Tasarımın temsili MR görselleri `frontend/public/design` içinde bulunur. Bunlar veri seti örnek kartları ve isteğe bağlı örnek dosya seçimi içindir; analiz sonuçları gerçek API çıktılarından hesaplanır. Karşılaştırmadaki eksik deney ölçümleri boş gösterilir. Eğitim grafikleri ve ayrıntılı deney kayıtları karşılaştırma ekranındaki açılır bölümde korunur.
 
-## Yeni 7.200 görüntülük veriyle ayrı deney
+## Dengeli veri setiyle Colab eğitimi
 
 Yeni Training/Testing arşivi için [adım adım Colab rehberi](docs/COLAB_7200.md) ve [denetim bulguları](docs/DATASET_7200_AUDIT.md) hazırlanmıştır. Ham veri dengeli olsa da eğitim–test piksel ve yakın tekrarları bulunmuştur; temiz manifestte 6.191 görüntü kullanılır. İki baseline/seed42 modeli Colab üzerinde eğitilmiş, son test tamamlanmış ve 14 Aralık 2026 tarihinde yerel uygulamaya ayrı veri bağlamıyla alınmıştır. [Sonuçlar ve başlatma komutu](docs/RESULTS_7200.md). Yeni notebook `output/colab/Synapse_AI_7200.ipynb`, yükleme paketi `output/colab/synapse-7200-data.zip` dosyasıdır.
